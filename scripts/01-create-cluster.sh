@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# kind 클러스터 생성 + Argo CD · Argo Rollouts 설치
+# kind 클러스터 생성 + Argo CD, Argo Rollouts 설치
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/versions.env
