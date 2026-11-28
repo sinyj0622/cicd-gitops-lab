@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # 멀티 스테이지 빌드: 단계마다 FROM 이 새로 시작하고, 마지막 runner 만 최종 이미지가 된다.
-# 앞 단계(설치·빌드 도구, 소스 전체)는 이미지에 남지 않아 이미지가 작고 안전해진다.
+# 앞 단계(설치와 빌드 도구, 소스 전체)는 이미지에 남지 않아 이미지가 작고 안전해진다.
 # 단계: base → deps → builder → static → runner
 
 # ===== base: 모든 단계가 공유하는 Node + pnpm =====
@@ -9,7 +9,7 @@ RUN corepack enable
 WORKDIR /app
 
 # ===== deps: 의존성 설치 =====
-# package.json·lockfile 만 먼저 복사한다. 소스만 고친 커밋은 이 레이어가 캐시로 재사용돼
+# package.json 과 lockfile 만 먼저 복사한다. 소스만 고친 커밋은 이 레이어가 캐시로 재사용돼
 # pnpm install 을 건너뛴다 (레이어 캐시는 "위에서부터 바뀐 줄 전까지" 재사용된다).
 FROM base AS deps
 COPY package.json pnpm-lock.yaml ./
