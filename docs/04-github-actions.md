@@ -23,7 +23,7 @@ sed -i '' "s#github.com/OWNER/#github.com/${GH_USER}/#" manifests/argocd/*.yaml
 grep -rn OWNER manifests/        # 아무것도 안 나와야 한다
 ```
 
-### 비공개 레포 생성 · push
+### 비공개 레포 생성과 push
 
 ```bash
 git add -A
@@ -55,14 +55,14 @@ jobs:                    # 잡 목록. 기본은 서로 병렬 실행
       - run: pnpm test              # run: 셸 명령
 ```
 
-잡마다 **새 머신**에서 시작합니다. 앞 잡에서 설치한 `node_modules` 는 다음 잡에 없습니다. 그래서 잡마다 checkout · install 이 반복됩니다. (GitLab CI 도 마찬가지)
+잡마다 **새 머신**에서 시작합니다. 앞 잡에서 설치한 `node_modules` 는 다음 잡에 없습니다. 그래서 잡마다 checkout, install 이 반복됩니다. (GitLab CI 도 마찬가지)
 
 ## 4-3. ci.yml 한 줄씩
 
 ```yaml
 on:
   pull_request:
-    branches: [develop, main]   # develop·main 으로 향하는 PR 에서
+    branches: [develop, main]   # develop, main 으로 향하는 PR 에서
     paths:                      # 이 경로가 바뀐 PR 만
       - 'app/**'
       - '.github/workflows/ci.yml'
@@ -105,7 +105,7 @@ on:
   workflow_dispatch:          # Actions 탭의 "Run workflow" 버튼으로 수동 실행
 
 permissions:
-  contents: write             # values 파일을 커밋·push 하려고
+  contents: write             # values 파일을 커밋하고 push 하려고
   packages: write             # GHCR 에 이미지를 push 하려고
 ```
 
@@ -113,7 +113,7 @@ permissions:
 
 모든 워크플로에는 `GITHUB_TOKEN` 이라는 임시 토큰이 자동으로 주어집니다. `permissions:` 는 이 토큰에 줄 권한입니다. 비밀번호를 따로 등록하지 않아도 같은 레포에 push 하고 GHCR 에 이미지를 올릴 수 있는 이유입니다.
 
-### build 잡 — 환경·태그 결정
+### build 잡 — 환경과 태그 결정
 
 ```bash
 case "${GITHUB_REF_NAME}" in        # 실행한 브랜치 이름
@@ -127,7 +127,7 @@ echo "image=${REGISTRY}/${GITHUB_REPOSITORY,,}/web" >> "$GITHUB_OUTPUT" # ,, = �
 
 `$GITHUB_OUTPUT` 에 쓴 값은 `steps.vars.outputs.tag` 로 다음 스텝에서, 잡의 `outputs:` 를 거쳐 `needs.build.outputs.tag` 로 다른 잡에서 읽습니다.
 
-### build 잡 — 이미지 빌드 · push
+### build 잡 — 이미지 빌드와 push
 
 | 스텝 | 하는 일 |
 |---|---|
@@ -239,12 +239,12 @@ gh workflow run cd.yml --ref main
 
 ## 4-7. 브랜치 보호 (필수 체크)
 
-PR 에서 CI 가 통과해야만 머지할 수 있게 하려면 Settings → **Rules → Rulesets** (또는 Branches) 에서 develop · main 에 "Require status checks to pass" 를 켜고 `test`, `build` 를 고릅니다. GitLab 의 "Pipelines must succeed" 와 같습니다.
+PR 에서 CI 가 통과해야만 머지할 수 있게 하려면 Settings → **Rules → Rulesets** (또는 Branches) 에서 develop, main 에 "Require status checks to pass" 를 켜고 `test`, `build` 를 고릅니다. GitLab 의 "Pipelines must succeed" 와 같습니다.
 
 이 실습에서는 세 가지를 알고 넘어가세요.
 
 1. **무료 플랜의 비공개 레포에서는 브랜치 보호를 강제할 수 없습니다.** 설정 화면에 업그레이드 안내가 뜨면 그 때문입니다. (공개 레포이거나 Pro 이상이면 가능)
-2. **CD 의 deploy 잡은 develop · main 에 직접 push 합니다.** "PR 필수" 나 "필수 체크" 를 걸면 이 push 가 거절됩니다. 배포 설정을 앱과 다른 레포로 분리하는 방식이 쓰이는 이유 중 하나입니다. 이 실습에서 보호를 켠다면 Ruleset 의 bypass 목록에 배포 주체를 넣어야 합니다.
+2. **CD 의 deploy 잡은 develop, main 에 직접 push 합니다.** "PR 필수" 나 "필수 체크" 를 걸면 이 push 가 거절됩니다. 배포 설정을 앱과 다른 레포로 분리하는 방식이 쓰이는 이유 중 하나입니다. 이 실습에서 보호를 켠다면 Ruleset 의 bypass 목록에 배포 주체를 넣어야 합니다.
 3. **`paths:` 필터와 필수 체크는 상성이 나쁩니다.** `app/` 을 건드리지 않은 PR 에서는 ci 가 아예 돌지 않아서 체크가 "Expected — Waiting for status" 로 영원히 기다립니다. 그래서 필수 체크로 쓰는 워크플로에는 경로 필터를 두지 않는 경우가 많습니다.
 
 ## 확인 질문

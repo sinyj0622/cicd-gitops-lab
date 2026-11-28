@@ -1,6 +1,6 @@
 # 2. Docker
 
-목표: `app/Dockerfile` 을 한 줄씩 이해하고, 이미지를 직접 빌드·실행해 본다.
+목표: `app/Dockerfile` 을 한 줄씩 이해하고, 이미지를 직접 빌드하고 실행해 본다.
 
 ## 2-1. 일단 돌려 보기
 
@@ -121,7 +121,7 @@ cache-to:   type=registry,ref=ghcr.io/.../web:buildcache,mode=max   # mode=max: 
 <details><summary>답</summary>
 
 1. 소스가 바뀔 때마다 `pnpm install` 레이어 캐시가 깨져 빌드가 매번 느려진다
-2. node_modules 전체 · 소스 · 빌드 중간 산출물이 다 들어 있어서
+2. node_modules 전체, 소스, 빌드 중간 산출물이 다 들어 있어서
 3. CI 러너는 매번 깨끗한 머신이라 로컬 캐시가 없기 때문
 </details>
 

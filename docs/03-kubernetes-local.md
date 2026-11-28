@@ -47,7 +47,7 @@ kubectl config current-context    # kind-lab 이어야 한다
 
 | 명령 | 언제 | 예 |
 |---|---|---|
-| `get` | 목록·상태 한눈에 | `kubectl get pods -n local -o wide` |
+| `get` | 목록과 상태를 한눈에 | `kubectl get pods -n local -o wide` |
 | `describe` | 한 리소스 자세히. **맨 아래 Events 가 핵심** | `kubectl describe pod <이름> -n local` |
 | `logs` | 컨테이너 표준 출력 | `kubectl logs <파드> -n local` / `-f` 따라가기 / `--previous` 죽기 전 로그 |
 | `get events` | 네임스페이스에서 일어난 일 시간순 | `kubectl get events -n local --sort-by=.lastTimestamp` |
@@ -117,7 +117,7 @@ kubectl get pods -n local         # 곧바로 새 파드가 생긴다 (AGE 가 �
 kubectl -n local port-forward svc/web 3000:80
 ```
 
-http://localhost:3000 을 열면 version · env · pod 가 보입니다. `Ctrl+C` 로 종료.
+http://localhost:3000 을 열면 version, env, pod 가 보입니다. `Ctrl+C` 로 종료.
 
 > ⚠️ `port-forward svc/...` 는 Service 뒤의 **파드 하나**에만 연결됩니다. 새로고침해도 pod 이름이 바뀌지 않는 건 그래서입니다.
 > 여러 파드로 나뉘는 모습은 다음처럼 **클러스터 안에서** 확인합니다.
@@ -160,9 +160,9 @@ canarySteps:
 
 터미널 2 에 `"version":"v1"` 과 `"version":"v2"` 가 섞여 나오다가, 시간이 갈수록 v2 비율이 늘어나는 게 보입니다. 터미널 1 에서는 `Step` 이 1/4 → 2/4 → … 로 올라가고, 끝나면 `Images` 에 `web:v2 (stable)` 만 남습니다.
 
-> 비율이 정확히 20% 가 아닌 건 Service 가 파드 수 기준으로 대충 나눠 주기 때문입니다. 정확한 비율 제어가 필요하면 Ingress·서비스 메시 같은 트래픽 라우터를 Rollout 에 붙입니다.
+> 비율이 정확히 20% 가 아닌 건 Service 가 파드 수 기준으로 대충 나눠 주기 때문입니다. 정확한 비율 제어가 필요하면 Ingress나 서비스 메시 같은 트래픽 라우터를 Rollout 에 붙입니다.
 
-## 3-6. 수동 pause · promote · abort · undo
+## 3-6. 수동 pause, promote, abort, undo
 
 운영에서는 20% 에서 **무기한 멈추고** 사람이 확인한 뒤 넘깁니다 (`values-prod.yaml`). 같은 상황을 만들어 봅니다.
 

@@ -81,7 +81,7 @@ kubectl describe pod <파드> -n <ns> | grep -A5 'Last State'
 |---|---|
 | 로그에 에러 스택 | 앱이 시작하다 죽음 (환경변수 누락, 코드 에러) |
 | `Reason: OOMKilled` | 메모리 limit(256Mi) 초과 → `resources.limits.memory` 를 늘리거나 원인 파악 |
-| Events 에 `Liveness probe failed` | 앱은 살아 있는데 liveness 경로·포트가 틀려서 쿠버네티스가 죽임 (3-7 ②) |
+| Events 에 `Liveness probe failed` | 앱은 살아 있는데 liveness 경로나 포트가 틀려서 쿠버네티스가 죽임 (3-7 ②) |
 | 로그가 아예 없음 | `CMD` 가 잘못됐거나 실행 파일이 없음 → `docker run` 으로 로컬에서 먼저 확인 |
 
 ### Running 인데 READY 0/1
@@ -119,7 +119,7 @@ kubectl exec <파드> -n <ns> -- node -e "fetch('http://localhost:3000/api/healt
 | prod 가 OutOfSync | **정상**. prod 는 자동 Sync 가 꺼져 있음 | 확인 후 SYNC (5-5) |
 | dev 인데 몇 분째 그대로 | Git 확인 주기(약 3분)를 기다리는 중 | Refresh |
 | Sync 했는데 계속 OutOfSync | 클러스터에서 무언가가 필드를 계속 바꿈 | `argocd app diff web-dev` 로 어떤 필드인지 확인 |
-| `ComparisonError` | 차트 렌더링 실패 · 경로 오류 · 레포 접근 실패 | 아래 |
+| `ComparisonError` | 차트 렌더링 실패, 경로 오류, 레포 접근 실패 | 아래 |
 
 ```bash
 argocd app get web-dev                                         # CONDITION 줄
@@ -151,7 +151,7 @@ argocd repo list                                                      # STATUS �
 kubectl -n argocd get secret repo-cicd-gitops-lab -o jsonpath='{.data.url}' | base64 -d; echo
 ```
 
-- PAT 만료 · `repo` 권한 없음 → 새 PAT 로 `03-connect-github.sh` 다시 실행 (repo secret 과 pull secret 이 함께 갱신됨)
+- PAT 만료, `repo` 권한 없음 → 새 PAT 로 `03-connect-github.sh` 다시 실행 (repo secret 과 pull secret 이 함께 갱신됨)
 - URL 오타 (사용자명, `.git`) → Application 의 `repoURL` 과 같아야 함
 
 ---
@@ -164,7 +164,7 @@ kubectl -n argocd get secret repo-cicd-gitops-lab -o jsonpath='{.data.url}' | ba
 
 1. cd.yml 에 `permissions: contents: write` 가 있는지 확인
 2. 레포 Settings → Actions → General → **Workflow permissions** 가 "Read repository contents" 로 막혀 있다면 "Read and write permissions" 로 바꿔 봅니다 (조직 정책으로 막혀 있으면 워크플로의 `permissions:` 로도 올릴 수 없음)
-3. 브랜치 보호/Ruleset 이 develop·main 직접 push 를 막고 있지 않은지 (4-7)
+3. 브랜치 보호/Ruleset 이 develop, main 직접 push 를 막고 있지 않은지 (4-7)
 
 ### GHCR push: `denied` / `403 Forbidden`
 

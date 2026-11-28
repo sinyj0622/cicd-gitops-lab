@@ -8,7 +8,7 @@
 - 4장에서 레포를 올렸고, develop 에서 cd.yml 이 **한 번 이상 성공**했다
   - `yq '.image.tag' manifests/chart/values-dev.yaml` 가 `local` 이 아니라 커밋 SHA 여야 한다
   - `local` 이면 GHCR 에 그런 태그가 없어서 dev 파드가 ImagePullBackOff 가 된다
-- values 파일·Application 의 `OWNER` 를 바꿔 push 했다 (4-1)
+- values 파일과 Application 의 `OWNER` 를 바꿔 push 했다 (4-1)
 
 ## 5-1. 개인 액세스 토큰(PAT) 만들기
 
@@ -52,7 +52,7 @@ kubectl -n argocd get applications     # 잠시 뒤
 # web-prod   OutOfSync     Missing       ← 수동 Sync 라 아직 아무것도 없음
 ```
 
-> 비밀값은 Git 에 넣지 않고 클러스터에만 만들었습니다. 운영 환경에서는 보통 Sealed Secrets · External Secrets 같은 도구로 이 부분도 선언적으로 관리합니다.
+> 비밀값은 Git 에 넣지 않고 클러스터에만 만들었습니다. 운영 환경에서는 보통 Sealed Secrets, External Secrets 같은 도구로 이 부분도 선언적으로 관리합니다.
 
 ## 5-3. Argo CD 화면 열기
 
@@ -69,7 +69,7 @@ https://localhost:8080 (자체 서명 인증서라 경고가 뜨면 "계속" 을
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
 ```
 
-`web-dev` 카드를 누르면 Application → Service · Rollout → ReplicaSet → Pod 로 이어지는 트리가 보입니다.
+`web-dev` 카드를 누르면 Application → Service, Rollout → ReplicaSet → Pod 로 이어지는 트리가 보입니다.
 
 CLI 로도 볼 수 있습니다 (port-forward 를 켜 둔 상태에서).
 
@@ -132,7 +132,7 @@ gh pr checks --watch
 gh pr merge --merge
 ```
 
-### ② 이미지 빌드 · values-prod 갱신 (수동)
+### ② 이미지 빌드와 values-prod 갱신 (수동)
 
 ```bash
 gh workflow run cd.yml --ref main     # 또는 Actions → cd → Run workflow → Branch: main
@@ -164,7 +164,7 @@ kubectl argo rollouts get rollout web -n prod --watch
 # Step:    1/4   SetWeight: 20
 ```
 
-Argo CD 화면에서는 Rollout 의 Health 가 **Suspended** 로 보입니다. 5개 중 1개만 새 버전입니다. 이 상태에서 새 버전 파드의 로그·에러를 확인하는 게 운영 배포의 "확인" 단계입니다.
+Argo CD 화면에서는 Rollout 의 Health 가 **Suspended** 로 보입니다. 5개 중 1개만 새 버전입니다. 이 상태에서 새 버전 파드의 로그와 에러를 확인하는 게 운영 배포의 "확인" 단계입니다.
 
 ```bash
 kubectl -n prod logs -l app=web --tail=20 --prefix
@@ -186,7 +186,7 @@ kubectl argo rollouts promote web -n prod
 kubectl argo rollouts dashboard     # http://localhost:3100
 ```
 
-네임스페이스를 `prod` 로 고르면 단계 그림과 Promote · Abort 버튼이 있습니다.
+네임스페이스를 `prod` 로 고르면 단계 그림과 Promote, Abort 버튼이 있습니다.
 
 ## 5-6. 롤백 = git revert
 
@@ -211,7 +211,7 @@ git push
 ## 5-7. 정리
 
 ```bash
-argocd app delete web-dev web-prod --cascade -y   # 앱과 앱이 만든 리소스(Rollout·Service·파드)까지 삭제
+argocd app delete web-dev web-prod --cascade -y   # 앱과 앱이 만든 리소스(Rollout, Service, 파드)까지 삭제
 ./scripts/99-destroy.sh                           # 또는 클러스터째 삭제
 ```
 
