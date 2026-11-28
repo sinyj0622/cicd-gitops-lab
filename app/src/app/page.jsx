@@ -8,7 +8,7 @@ export default function Home() {
   return (
     <main>
       <h1>CI/CD GitOps Lab</h1>
-      <p>이 숫자를 바꿔 커밋하면 파이프라인이 새 버전을 배포합니다 → <b>v1</b></p>
+      <p>이 숫자를 바꿔 커밋하면 파이프라인이 새 버전을 배포합니다 → <b>v2</b></p>
       <ul>
         <li>version(커밋): <code>{version}</code></li>
         <li>env: <code>{env}</code></li>
