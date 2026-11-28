@@ -24,7 +24,7 @@ stringData:
   password: ${GITHUB_TOKEN}
 YAML
 
-echo "▶ 2) 노드가 비공개 GHCR 이미지를 받을 수 있게 pull secret 생성 (dev·prod)"
+echo "▶ 2) 노드가 비공개 GHCR 이미지를 받을 수 있게 pull secret 생성 (dev, prod)"
 for ns in dev prod; do
   kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f -
   kubectl -n "$ns" create secret docker-registry ghcr-pull \
