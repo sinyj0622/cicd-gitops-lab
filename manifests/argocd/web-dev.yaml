@@ -1,0 +1,26 @@
+# Argo CD Application: "이 Git 위치의 차트를, 이 클러스터·네임스페이스에 맞춰 둬라" 라는 선언.
+# Argo CD 가 Git 을 주기적으로(기본 3분) 보고, 다르면 클러스터를 Git 에 맞춘다(Sync).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: web-dev
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/sinyj0622/cicd-gitops-lab.git
+    targetRevision: develop          # develop 브랜치를 본다
+    path: manifests/chart
+    helm:
+      releaseName: web
+      valueFiles:
+        - values-dev.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev
+  syncPolicy:
+    automated:                       # dev 는 Git 이 바뀌면 자동 Sync
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

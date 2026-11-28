@@ -1,0 +1,139 @@
+# ─────────────────────────────────────────────────────────────
+# CD: 이미지 빌드 → 레지스트리 push → manifest 의 이미지 태그 갱신
+#   develop push  → 자동으로 dev 배포
+#   main 수동 실행 → prod 배포
+#
+# 이 워크플로는 쿠버네티스에 직접 접근하지 않는다. Git 의 values 파일만 바꾼다.
+# 클러스터에 반영하는 건 클러스터 안의 Argo CD 몫이다 (GitOps 의 핵심).
+# ─────────────────────────────────────────────────────────────
+name: cd
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'app/**'
+  workflow_dispatch:                 # Actions 탭의 "Run workflow" 버튼으로 수동 실행
+
+permissions:
+  contents: write                    # values 파일 커밋·push
+  packages: write                    # GHCR 이미지 push
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.vars.outputs.tag }}
+      env: ${{ steps.vars.outputs.env }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 환경·태그 결정
+        id: vars
+        run: |
+          set -eu
+          case "${GITHUB_REF_NAME}" in
+            develop) echo "env=dev" >> "$GITHUB_OUTPUT" ;;
+            main)    echo "env=prod" >> "$GITHUB_OUTPUT" ;;
+            *) echo "develop 또는 main 에서만 배포합니다 (지금: ${GITHUB_REF_NAME})"; exit 1 ;;
+          esac
+          # 짧은 커밋 SHA(7자리)를 이미지 태그로 쓴다
+          echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          # 이미지 이름은 소문자여야 한다
+          echo "image=${REGISTRY}/${GITHUB_REPOSITORY,,}/web" >> "$GITHUB_OUTPUT"
+
+      # 배포 대상이 x86(amd64) 서버뿐이라면 linux/amd64 만 빌드하면 된다.
+      # 이 실습은 Apple Silicon 맥의 kind(arm64)에서도 돌아야 해서 두 플랫폼을 빌드한다.
+      # QEMU 는 arm64 를 amd64 러너에서 흉내 내는 에뮬레이터 (그래서 arm64 빌드가 느리다).
+      - uses: docker/setup-qemu-action@v3
+
+      # Buildx = BuildKit 엔진을 쓰는 docker build.
+      - uses: docker/setup-buildx-action@v3
+
+      # 레지스트리 로그인
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 이미지 빌드 & push
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: |
+            APP_VERSION=${{ steps.vars.outputs.tag }}
+            APP_ENV=${{ steps.vars.outputs.env == 'prod' && 'production' || 'development' }}
+          # 태그 3개: 커밋 SHA / 브랜치명 / latest
+          tags: |
+            ${{ steps.vars.outputs.image }}:${{ steps.vars.outputs.tag }}
+            ${{ steps.vars.outputs.image }}:${{ github.ref_name }}
+            ${{ steps.vars.outputs.image }}:latest
+          # 레지스트리 캐시: 이전 빌드 레이어를 레지스트리에 저장해 다음 빌드가 재사용
+          cache-from: type=registry,ref=${{ steps.vars.outputs.image }}:buildcache
+          cache-to: type=registry,ref=${{ steps.vars.outputs.image }}:buildcache,mode=max
+
+  deploy:
+    # test 와 build 가 모두 성공해야 실행
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    # 같은 환경 배포가 동시에 돌며 values 커밋이 꼬이지 않게 한 줄로 세운다
+    concurrency:
+      group: deploy-${{ needs.build.outputs.env }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: values 파일의 image.tag 갱신 후 커밋
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+          VALUES: manifests/chart/values-${{ needs.build.outputs.env }}.yaml
+        run: |
+          set -eu
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # 다른 배포가 먼저 push 했을 수 있어 최대 3번 재시도
+          for i in 1 2 3; do
+            echo "push 시도 ${i}/3"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+
+            echo "BEFORE -> $(yq '.image.tag' "$VALUES")"
+            yq -i '.image.tag = strenv(TAG)' "$VALUES"
+            echo "AFTER  -> $(yq '.image.tag' "$VALUES")"
+
+            if git diff --quiet "$VALUES"; then
+              echo "바뀐 게 없어 커밋을 건너뜁니다"; exit 0
+            fi
+
+            git add "$VALUES"
+            git commit -m "deploy(${{ needs.build.outputs.env }}): web ${TAG}"
+            # GITHUB_TOKEN 으로 한 push 는 새 워크플로를 트리거하지 않는다 → 무한 루프 없음
+            git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep 5
+          done
+          echo "push 3번 실패"; exit 1

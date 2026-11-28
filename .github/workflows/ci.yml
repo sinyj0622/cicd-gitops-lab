@@ -1,0 +1,54 @@
+# ─────────────────────────────────────────────────────────────
+# CI: PR 마다 테스트 + 빌드 확인 (머지 게이트)
+# ─────────────────────────────────────────────────────────────
+name: ci
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/ci.yml'
+
+# 같은 PR 에 새 커밋이 오면 이전 실행을 취소
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm                         # lockfile 이 같으면 의존성 캐시 재사용
+          cache-dependency-path: app/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  build:
+    # 이미지는 만들지 않고 next build 만 확인한다
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build

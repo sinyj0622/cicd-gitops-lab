@@ -1,0 +1,13 @@
+# 운영 환경: main 에서 수동 실행 → 이미지 빌드 → tag 갱신 → Argo CD Sync → 20% 에서 멈춤 → 사람이 Promote
+image:
+  repository: ghcr.io/sinyj0622/cicd-gitops-lab/web
+  tag: local
+imagePullSecrets:
+  - name: ghcr-pull
+replicaCount: 5
+# 무기한 pause: 사람이 promote 해야 다음 단계로 간다 (Promote Full 은 남은 단계를 모두 건너뛴다)
+canarySteps:
+  - setWeight: 20
+  - pause: {}
+  - setWeight: 60
+  - pause: {duration: 15s}

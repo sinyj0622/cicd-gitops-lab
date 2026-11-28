@@ -1,0 +1,5 @@
+apiVersion: v2
+name: web
+description: 실습용 Next 앱 배포 차트 (Argo Rollouts 카나리)
+type: application
+version: 0.1.0

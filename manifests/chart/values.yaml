@@ -1,0 +1,27 @@
+# 모든 환경 공통 기본값. 환경별 차이는 values-dev.yaml / values-prod.yaml 이 덮어쓴다.
+
+image:
+  repository: web          # 로컬 실습(kind load)용 기본값. GitHub 연동 후엔 ghcr.io/... 로 바뀐다
+  tag: local               # ← CI 의 deploy 잡이 커밋 SHA 로 바꿔 커밋하는 바로 그 줄
+  pullPolicy: IfNotPresent
+
+# 비공개 GHCR 이미지를 받을 때 쓸 시크릿 이름 (없으면 빈 배열)
+imagePullSecrets: []
+
+replicaCount: 5
+
+# 카나리 단계. setWeight 는 "새 버전 파드 비율", pause 는 멈춤.
+#   pause: {}             → 사람이 promote 할 때까지 무기한 대기
+#   pause: {duration: 10s} → 10초 뒤 자동 진행
+canarySteps:
+  - setWeight: 20
+  - pause: { duration: 10s }
+  - setWeight: 60
+  - pause: { duration: 10s }
+
+service:
+  port: 80
+
+resources:
+  requests: { cpu: 50m, memory: 96Mi }
+  limits:   { memory: 256Mi }

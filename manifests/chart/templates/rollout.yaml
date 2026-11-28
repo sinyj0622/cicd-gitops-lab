@@ -1,0 +1,51 @@
+# Deployment 대신 Argo Rollouts 의 Rollout 을 쓴다.
+# spec 은 Deployment 와 거의 같고, strategy 에 canary 단계를 적을 수 있다는 점만 다르다.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app: {{ .Release.Name }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+  strategy:
+    canary:
+      steps:
+        {{- toYaml .Values.canarySteps | nindent 8 }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: web
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            # Downward API: 쿠버네티스가 파드 이름을 환경변수로 넣어 준다
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          # readiness 가 통과해야 Service 가 이 파드로 트래픽을 보낸다
+          readinessProbe:
+            httpGet: { path: /api/healthz, port: http }
+            periodSeconds: 5
+          # liveness 가 계속 실패하면 쿠버네티스가 컨테이너를 재시작한다
+          livenessProbe:
+            httpGet: { path: /api/healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
