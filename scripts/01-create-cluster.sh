@@ -9,7 +9,8 @@ kubectl config use-context kind-lab
 
 echo "▶ Argo Rollouts ${ROLLOUTS_VERSION}"
 kubectl create namespace argo-rollouts --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -n argo-rollouts \
+# CRD 가 커서(256KB 초과) 일반 apply 는 거절된다 → server-side apply
+kubectl apply -n argo-rollouts --server-side --force-conflicts \
   -f "https://github.com/argoproj/argo-rollouts/releases/download/${ROLLOUTS_VERSION}/install.yaml"
 
 echo "▶ Argo CD ${ARGOCD_VERSION}"

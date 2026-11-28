@@ -39,7 +39,7 @@ runner   node + standalone 결과물만           ← 최종 이미지
 docker build -t web:builder --target builder .   # 중간 단계에서 멈춰서 이미지로 만들기
 docker images | grep web
 # web  builder  ...  약 700MB+
-# web  try1     ...  약 250MB 안팎
+# web  try1     ...  약 400MB 안팎 (실측 425MB)
 ```
 
 ## 2-3. 레이어 캐시
