@@ -1,7 +1,7 @@
 # 운영 환경: main 에서 수동 실행 → 이미지 빌드 → tag 갱신 → Argo CD Sync → 20% 에서 멈춤 → 사람이 Promote
 image:
   repository: ghcr.io/sinyj0622/cicd-gitops-lab/web
-  tag: ccf274e
+  tag: bdadb11
 imagePullSecrets:
   - name: ghcr-pull
 replicaCount: 5
